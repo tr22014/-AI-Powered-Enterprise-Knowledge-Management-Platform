@@ -1,0 +1,246 @@
+services:
+
+  # ==========================
+  # PostgreSQL + PGVECTOR
+  # ==========================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: Rag_Chatbot
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - rag-network
+
+
+
+  # ==========================
+  # REDIS
+  # ==========================
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    restart: unless-stopped
+
+    ports:
+      - "6379:6379"
+
+    command:
+      redis-server --appendonly yes
+
+    volumes:
+      - redis_data:/data
+
+    networks:
+      - rag-network
+
+
+
+  # ==========================
+  # QDRANT VECTOR DATABASE
+  # ==========================
+  qdrant:
+    image: qdrant/qdrant:v1.12.5
+    container_name: rag-qdrant
+    restart: unless-stopped
+
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+    networks:
+      - rag-network
+
+
+
+  # ==========================
+  # OLLAMA LOCAL LLM
+  # ==========================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    restart: unless-stopped
+
+    environment:
+      - OLLAMA_KEEP_ALIVE=-1
+
+    ports:
+      - "11434:11434"
+
+    volumes:
+      - ollama_storage:/root/.ollama
+
+    networks:
+      - rag-network
+
+
+
+  # ==========================
+  # FASTAPI BACKEND
+  # ==========================
+  backend:
+
+    build:
+      context: ./backend
+
+    container_name: rag-backend
+
+    restart: unless-stopped
+
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload"
+      ]
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./backend:/app
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - OLLAMA_BASE_URL=http://ollama:11434
+
+
+    depends_on:
+
+      postgres:
+        condition: service_started
+
+      redis:
+        condition: service_started
+
+      qdrant:
+        condition: service_started
+
+      ollama:
+        condition: service_started
+
+
+    networks:
+      - rag-network
+
+
+
+  # ==========================
+  # CELERY WORKER
+  # ==========================
+  celery_worker:
+
+    build:
+      context: ./backend
+
+    container_name: rag-worker
+
+    restart: unless-stopped
+
+
+    command:
+      [
+        "celery",
+        "-A",
+        "app.core.celery_app.celery_app",
+        "worker",
+        "--loglevel=info"
+      ]
+
+
+    volumes:
+      - ./backend:/app
+
+
+    env_file:
+      - ./backend/.env
+
+
+    depends_on:
+
+      postgres:
+        condition: service_started
+
+      redis:
+        condition: service_started
+
+      qdrant:
+        condition: service_started
+
+      ollama:
+        condition: service_started
+
+
+    networks:
+      - rag-network
+
+  # ==========================
+  # NEXT.JS FRONTEND
+  # ==========================
+  frontend:
+    build:
+      context: ./frontend
+    container_name: rag-frontend
+    restart: unless-stopped
+    command: ["npm", "run", "dev"]
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+      - BACKEND_INTERNAL_URL=http://backend:8000
+
+    depends_on:
+      - backend
+    networks:
+      - rag-network
+
+
+
+# ==========================
+# PERSISTENT STORAGE
+# ==========================
+
+volumes:
+
+  postgres_data:
+
+  redis_data:
+
+  qdrant_storage:
+
+  ollama_storage:
+
+
+
+# ==========================
+# NETWORK
+# ==========================
+
+networks:
+
+  rag-network:
+    name: rag-network

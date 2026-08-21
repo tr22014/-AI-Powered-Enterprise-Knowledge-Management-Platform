@@ -1,0 +1,25 @@
+# Ignore python virtual env and cache
+venv
+__pycache__
+.pytest_cache
+.cache
+
+# Ignore local databases and uploads
+*.db
+*.db-journal
+uploads/
+qdrant_data/
+qdrant_storage/
+
+# Ignore local config files
+.env
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
+
+# Ignore local json/text data files
+*.json
+*.txt
+!requirements.txt
+*.pyc

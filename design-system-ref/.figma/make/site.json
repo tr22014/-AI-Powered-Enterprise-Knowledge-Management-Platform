@@ -1,0 +1,10 @@
+{
+  "description": "Create a cohesive visual identity and design system for professional digital platforms, ensuring modern aesthetics and user-friendly interfaces.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
