@@ -1,4 +1,4 @@
-# Rag_Pfa — Plateforme de Gestion des Connaissances d'Entreprise (RAG)
+# Rag — Plateforme de Gestion des Connaissances d'Entreprise (RAG)
 
 > Plateforme intelligente de gestion des connaissances basée sur le **Retrieval-Augmented Generation (RAG)**, permettant à une organisation de centraliser ses documents internes et d'y répondre en langage naturel, avec citations des sources.
 
